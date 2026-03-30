@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 독서법 — 나만의 독서 도구</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --purple: #9b59b6;
+      --purple-light: #c39bd3;
+      --purple-pale: #f0e6ff;
+      --pink: #e91e8c;
+      --pink-light: #f8a5c2;
+      --pink-pale: #ffe6f4;
+      --peach: #ff7f50;
+      --peach-light: #ffb347;
+      --peach-pale: #fff3e6;
+      --blue: #5b86e5;
+      --blue-pale: #e6eeff;
+      --green: #36d1a8;
+      --green-pale: #e6fff8;
+      --yellow: #ffd700;
+      --yellow-pale: #fffbe6;
+      --text-dark: #2d2d42;
+      --text-mid: #5a5a7a;
+      --text-light: #9898b5;
+      --card-bg: #ffffff;
+      --card-shadow: 0 8px 32px rgba(155, 89, 182, 0.10);
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #fdf0ff 0%, #fff0f8 30%, #fff5ee 60%, #f0f4ff 100%);
+      min-height: 100vh;
+      color: var(--text-dark);
+      scroll-behavior: smooth;
+    }
+
+    /* ── Navigation ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(155,89,182,0.10);
+      padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .nav-logo {
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-mid);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 30px;
+      transition: all .2s;
+    }
+    .nav-links a:hover {
+      background: var(--purple-pale);
+      color: var(--purple);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 80px 24px 100px;
+      text-align: center;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f5d0ff 0%, #ffd6ec 40%, #ffe0cc 70%, #d6eaff 100%);
+      z-index: 0;
+    }
+    .hero-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.5;
+      z-index: 0;
+    }
+    .blob1 { width: 400px; height: 400px; background: #e0b0ff; top: -80px; left: -100px; }
+    .blob2 { width: 300px; height: 300px; background: #ffb6d9; bottom: -50px; right: -50px; }
+    .blob3 { width: 200px; height: 200px; background: #b0e0ff; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+    .hero-content { position: relative; z-index: 1; }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.7);
+      border: 1.5px solid rgba(155,89,182,0.25);
+      color: var(--purple);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 18px;
+      border-radius: 30px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .hero h1 {
+      font-size: clamp(28px, 6vw, 54px);
+      font-weight: 900;
+      line-height: 1.25;
+      background: linear-gradient(120deg, #7b2ff7, #e91e8c, #ff7f50);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+    .hero p {
+      font-size: clamp(15px, 2.5vw, 20px);
+      color: var(--text-mid);
+      max-width: 560px;
+      margin: 0 auto 36px;
+      line-height: 1.7;
+    }
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .hero-stat {
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(8px);
+      border-radius: var(--radius-sm);
+      padding: 16px 24px;
+      text-align: center;
+      border: 1.5px solid rgba(255,255,255,0.6);
+    }
+    .hero-stat-num {
+      font-size: 28px;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-stat-label { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+    /* ── Section wrapper ── */
+    .section {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 72px 24px;
+    }
+    .section-title {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .section-sub {
+      font-size: 15px;
+      color: var(--text-light);
+      margin-bottom: 40px;
+    }
+    .gradient-text {
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* ── Steps ── */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 20px;
+    }
+    .step-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--card-shadow);
+      transition: transform .3s, box-shadow .3s;
+      border: 1.5px solid rgba(155,89,182,0.07);
+      position: relative;
+      overflow: hidden;
+    }
+    .step-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+    }
+    .step-card:nth-child(1)::before { background: linear-gradient(90deg, #9b59b6, #c39bd3); }
+    .step-card:nth-child(2)::before { background: linear-gradient(90deg, #e91e8c, #f8a5c2); }
+    .step-card:nth-child(3)::before { background: linear-gradient(90deg, #5b86e5, #82c4f8); }
+    .step-card:nth-child(4)::before { background: linear-gradient(90deg, #36d1a8, #79f2cd); }
+    .step-card:hover { transform: translateY(-6px); box-shadow: 0 16px 48px rgba(155,89,182,0.18); }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      font-size: 16px;
+      font-weight: 800;
+      color: white;
+      margin-bottom: 16px;
+    }
+    .step-card:nth-child(1) .step-num { background: linear-gradient(135deg, #9b59b6, #c39bd3); }
+    .step-card:nth-child(2) .step-num { background: linear-gradient(135deg, #e91e8c, #f8a5c2); }
+    .step-card:nth-child(3) .step-num { background: linear-gradient(135deg, #5b86e5, #82c4f8); }
+    .step-card:nth-child(4) .step-num { background: linear-gradient(135deg, #36d1a8, #79f2cd); }
+    .step-icon { font-size: 32px; margin-bottom: 12px; display: block; }
+    .step-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .step-card p { font-size: 14px; color: var(--text-mid); line-height: 1.65; }
+    .step-tips {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .step-card:nth-child(1) .step-tips { background: var(--purple-pale); color: var(--purple); }
+    .step-card:nth-child(2) .step-tips { background: var(--pink-pale); color: var(--pink); }
+    .step-card:nth-child(3) .step-tips { background: var(--blue-pale); color: var(--blue); }
+    .step-card:nth-child(4) .step-tips { background: var(--green-pale); color: #1a9e7e; }
+
+    /* ── Prompt Tool ── */
+    #prompts {
+      background: linear-gradient(135deg, var(--purple-pale), var(--pink-pale));
+      border-radius: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #prompts .section-title,
+    #prompts .section-sub { text-align: center; width: 100%; }
+    #prompts .how-to-use { text-align: left; width: 100%; }
+    #prompts .prompt-card { text-align: left; }
+    .prompt-input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 680px;
+    }
+    .prompt-input-row input {
+      flex: 1;
+      min-width: 200px;
+      padding: 14px 20px;
+      border-radius: 50px;
+      border: 2px solid rgba(155,89,182,0.2);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      background: white;
+      transition: border .2s;
+    }
+    .prompt-input-row input:focus { border-color: var(--purple); }
+
+    /* ── How to use ── */
+    .how-to-use {
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 32px;
+      border: 1.5px solid rgba(155,89,182,0.10);
+    }
+    .how-to-use h4 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--purple);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .how-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .how-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .how-step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: white;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .how-step-text { font-size: 13px; color: var(--text-mid); line-height: 1.55; }
+    .how-step-text strong { color: var(--text-dark); font-weight: 700; }
+    .how-example {
+      background: linear-gradient(135deg, #f8f0ff, #fff0f8);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      border-left: 4px solid var(--purple);
+    }
+    .how-example-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--purple);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 8px;
+    }
+    .how-example-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .how-example-input {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: white;
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1.5px solid rgba(155,89,182,0.2);
+      color: var(--text-dark);
+    }
+    .how-arrow { font-size: 18px; color: var(--purple); }
+    .how-example-outputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .how-output-tag {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .how-output-tag:nth-child(1) { background: #f0e6ff; color: #7b2ff7; }
+    .how-output-tag:nth-child(2) { background: #ffe6f4; color: #e91e8c; }
+    .how-output-tag:nth-child(3) { background: #e6eeff; color: #5b86e5; }
+    .how-output-tag:nth-child(4) { background: #e6fff8; color: #1a9e7e; }
+    .how-output-tag:nth-child(5) { background: #fff3e6; color: #e67e22; }
+    .how-output-tag:nth-child(6) { background: #fffbe6; color: #b8860b; }
+    .btn {
+      padding: 14px 28px;
+      border-radius: 50px;
+      border: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      color: white;
+      box-shadow: 0 4px 16px rgba(155,89,182,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(155,89,182,0.4); }
+    .btn-secondary {
+      background: white;
+      color: var(--purple);
+      border: 2px solid var(--purple-light);
+    }
+    .btn-secondary:hover { background: var(--purple-pale); }
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 12px;
+      border-radius: 20px;
+    }
+    .prompts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 960px;
+    }
+    .prompt-card {
+      background: white;
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      border: 1.5px solid rgba(155,89,182,0.08);
+    }
+    .prompt-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .prompt-label {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .prompt-text {
+      font-size: 13px;
+      color: var(--text-mid);
+      line-height: 1.65;
+      background: #f9f6ff;
+      border-radius: 10px;
+      padding: 12px;
+      white-space: pre-wrap;
+    }
+    .copy-btn {
+      background: var(--purple-pale);
+      color: var(--purple);
+      border: none;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      font-family: inherit;
+    }
+    .copy-btn:hover { background: var(--purple); color: white; }
+    .copy-btn.copied { background: var(--green); color: white; }
+
+    /* ── 100-Book Tracker ── */
+    .tracker-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .tracker-top { grid-template-columns: 1fr; } }
+    .tracker-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--card-shadow);
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .progress-label span:first-child { font-size: 15px; font-weight: 700; }
+    .progress-count {
+      font-size: 22px;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .progress-bar-bg {
+      background: #f0e6ff;
+      border-radius: 30px;
+      height: 14px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 30px;
+      background: linear-gradient(90deg, var(--purple), var(--pink), var(--peach));
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-tip { font-size: 12px; color: var(--text-light); }
+    .chart-wrap { position: relative; height: 180px; }
+
+    /* Add book form */
+    .add-form {
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 24px;
+    }
+    .add-form h3 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .form-field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-mid); margin-bottom: 6px; }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #e8e0f0;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border .2s;
+      background: white;
+    }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+      border-color: var(--purple);
+    }
+    .form-field textarea { resize: vertical; min-height: 70px; }
+    .star-input { display: flex; gap: 4px; }
+    .star-input span {
+      font-size: 24px;
+      cursor: pointer;
+      transition: transform .15s;
+      color: #e0d0f0;
+    }
+    .star-input span.active { color: var(--yellow); }
+    .star-input span:hover { transform: scale(1.2); }
+
+    /* Book list */
+    .book-list { display: flex; flex-direction: column; gap: 12px; }
+    .book-item {
+      background: white;
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      box-shadow: 0 2px 12px rgba(155,89,182,0.07);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1.5px solid rgba(155,89,182,0.06);
+      transition: transform .2s;
+    }
+    .book-item:hover { transform: translateX(4px); }
+    .book-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .book-info { flex: 1; min-width: 0; }
+    .book-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .book-meta { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .book-genre {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: var(--purple-pale);
+      color: var(--purple);
+      white-space: nowrap;
+    }
+    .book-stars { color: var(--yellow); font-size: 13px; }
+    .book-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 18px;
+      transition: color .2s;
+      flex-shrink: 0;
+    }
+    .book-del:hover { color: #e91e8c; }
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-light);
+    }
+    .empty-state span { font-size: 48px; display: block; margin-bottom: 12px; }
+
+    /* ── Streak Calendar ── */
+    .streak-top {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .streak-badge {
+      background: linear-gradient(135deg, var(--peach), var(--peach-light));
+      border-radius: var(--radius-sm);
+      padding: 16px 24px;
+      text-align: center;
+    }
+    .streak-num {
+      font-size: 40px;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--peach), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+    .streak-label { font-size: 12px; color: var(--text-mid); margin-top: 4px; font-weight: 600; }
+    .streak-desc { font-size: 14px; color: var(--text-mid); line-height: 1.6; }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      max-width: 420px;
+    }
+    .cal-day-label {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-light);
+      padding: 4px;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all .15s;
+      background: #f5f0fc;
+      color: var(--text-mid);
+    }
+    .cal-day.read {
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: white;
+      border-color: transparent;
+    }
+    .cal-day.today {
+      border-color: var(--purple);
+      font-weight: 800;
+    }
+    .cal-day:hover { transform: scale(1.1); }
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day.empty:hover { transform: none; }
+
+    /* ── Record Template ── */
+    .record-template {
+      background: white;
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--card-shadow);
+      border: 2px dashed rgba(155,89,182,0.2);
+    }
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .record-header h3 { font-size: 18px; font-weight: 800; }
+    .record-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .record-field {
+      border-bottom: 2px solid #f0e6ff;
+      padding-bottom: 8px;
+    }
+    .record-field label { font-size: 11px; font-weight: 700; color: var(--purple); text-transform: uppercase; letter-spacing: .5px; }
+    .record-field input, .record-field textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-dark);
+      padding: 4px 0;
+      background: transparent;
+    }
+    .record-field textarea { resize: vertical; min-height: 80px; }
+    .record-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--purple);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin: 20px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .record-section-title::after {
+      content: '';
+      flex: 1;
+      height: 1.5px;
+      background: linear-gradient(90deg, var(--purple-pale), transparent);
+    }
+    .keywords-input-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 40px; padding: 8px; border-radius: var(--radius-sm); background: var(--purple-pale); }
+    .keyword-tag {
+      background: linear-gradient(90deg, var(--purple), var(--purple-light));
+      color: white;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .keyword-tag button { background: none; border: none; color: rgba(255,255,255,0.8); cursor: pointer; font-size: 14px; line-height: 1; }
+    .keyword-input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      min-width: 80px;
+    }
+
+    /* ── Tips / Info ── */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+    .tip-card {
+      border-radius: var(--radius);
+      padding: 24px;
+      border: 1.5px solid rgba(255,255,255,0.6);
+    }
+    .tip-card:nth-child(1) { background: linear-gradient(135deg, #f0e6ff, #e6d0ff); }
+    .tip-card:nth-child(2) { background: linear-gradient(135deg, #ffe6f4, #ffd0ec); }
+    .tip-card:nth-child(3) { background: linear-gradient(135deg, #e6eeff, #d0deff); }
+    .tip-card:nth-child(4) { background: linear-gradient(135deg, #e6fff8, #d0fff0); }
+    .tip-icon { font-size: 32px; margin-bottom: 12px; }
+    .tip-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .tip-card p { font-size: 13px; color: var(--text-mid); line-height: 1.65; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 40px 24px;
+      color: var(--text-light);
+      font-size: 13px;
+      border-top: 1px solid rgba(155,89,182,0.08);
+    }
+    footer a { color: var(--purple); text-decoration: none; }
+
+    /* ── Fade-in animation ── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      box-shadow: 0 8px 24px rgba(155,89,182,0.35);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .hero { padding: 60px 16px 80px; }
+      .section { padding: 48px 16px; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media print {
+      nav, .hero, #steps, #prompts, #tracker, #streak, .add-form, .record-header .btn { display: none !important; }
+      #record { padding: 0; }
+      .record-template { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">📚 AI 독서법</div>
+    <div class="nav-links">
+      <a href="#steps">독서 4단계</a>
+      <a href="#prompts">AI 프롬프트</a>
+      <a href="#tracker">100독 트래커</a>
+      <a href="#streak">독서 달력</a>
+      <a href="#record">기록 양식</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-blob blob1"></div>
+  <div class="hero-blob blob2"></div>
+  <div class="hero-blob blob3"></div>
+  <div class="hero-content fade-in">
+    <div class="hero-badge">✨ AI와 함께하는 스마트 독서</div>
+    <h1>AI 독서법으로<br/>지식인이 되세요</h1>
+    <p>김익한 교수의 아이캔 AI 독서법을 기반으로,<br/>3시간 투자로 연 100권 독서 습관을 만드는 도구입니다.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">4단계</div>
+        <div class="hero-stat-label">키워드 목차독서법</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">6가지</div>
+        <div class="hero-stat-label">AI 프롬프트 템플릿</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">100독</div>
+        <div class="hero-stat-label">연간 목표 트래커</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 1~4 -->
+<section class="section fade-in" id="steps">
+  <div class="section-title">🎯 <span class="gradient-text">AI 독서 4단계</span></div>
+  <div class="section-sub">키워드 목차독서법 — 읽은 것을 내 것으로 만드는 힘</div>
+  <div class="steps-grid">
+    <div class="step-card">
+      <span class="step-num">1</span>
+      <span class="step-icon">📋</span>
+      <h3>목차 훑기</h3>
+      <p>책을 읽기 전, 목차를 5분간 훑으며 전체 구조를 파악합니다. 저자가 무엇을 말하려는지 큰 그림을 그려 보세요.</p>
+      <div class="step-tips">💡 "이 책이 나에게 왜 필요한가?" 먼저 질문하기</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">2</span>
+      <span class="step-icon">🔑</span>
+      <h3>키워드 추출</h3>
+      <p>각 챕터의 핵심 키워드를 3~5개씩 뽑습니다. 밑줄 긋기보다 키워드 메모가 기억에 훨씬 효과적입니다.</p>
+      <div class="step-tips">💡 챕터당 포스트잇 1장, 키워드 5개 이내 규칙</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">3</span>
+      <span class="step-icon">🤖</span>
+      <h3>AI 대화</h3>
+      <p>추출한 키워드와 궁금증을 ChatGPT/Claude에 질문합니다. AI가 맥락을 풀어주면 이해가 깊어집니다.</p>
+      <div class="step-tips">💡 아래 AI 프롬프트 도구를 활용해보세요!</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">4</span>
+      <span class="step-icon">✍️</span>
+      <h3>기록하기</h3>
+      <p>핵심 인사이트 1~3문장, 내 삶에 적용할 점 1가지를 기록합니다. 기록하는 순간 인생이 달라집니다.</p>
+      <div class="step-tips">💡 아래 독서 기록 양식을 사용하세요!</div>
+    </div>
+  </div>
+</section>
+
+<!-- AI Prompts -->
+<section class="section fade-in" id="prompts">
+  <div class="section-title">🤖 <span class="gradient-text">AI 프롬프트 생성기</span></div>
+  <div class="section-sub">책 제목만 입력하면 ChatGPT · Claude에 바로 붙여넣을 수 있는 질문 6개를 자동으로 만들어드립니다</div>
+
+  <!-- How to use -->
+  <div class="how-to-use">
+    <h4>📖 이렇게 사용하세요</h4>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="how-step-num">1</div>
+        <div class="how-step-text"><strong>책 제목 입력</strong><br/>아래 입력칸에 읽은 책(또는 읽을 책)의 제목을 적어요</div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">2</div>
+        <div class="how-step-text"><strong>프롬프트 생성</strong><br/>'✨ 프롬프트 생성' 버튼을 누르면 질문 6개가 나타나요</div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">3</div>
+        <div class="how-step-text"><strong>복사 → AI에 붙여넣기</strong><br/>마음에 드는 질문 옆 '복사' 버튼 → ChatGPT/Claude에 붙여넣기</div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">4</div>
+        <div class="how-step-text"><strong>답변 읽고 기록</strong><br/>AI 답변을 읽고 핵심만 아래 독서 기록 양식에 메모해요</div>
+      </div>
+    </div>
+
+    <div class="how-example">
+      <div class="how-example-label">💡 예시</div>
+      <div class="how-example-row">
+        <div class="how-example-input">📖 &nbsp;<span>아토믹 해빗</span> 입력</div>
+        <div class="how-arrow">→</div>
+        <div class="how-example-outputs">
+          <span class="how-output-tag">📌 핵심 요약</span>
+          <span class="how-output-tag">🎯 저자 의도 분석</span>
+          <span class="how-output-tag">🌱 내 삶 적용법</span>
+          <span class="how-output-tag">🔍 비판적 시각</span>
+          <span class="how-output-tag">📚 연관 도서 추천</span>
+          <span class="how-output-tag">💎 한 줄 인사이트</span>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:13px;color:var(--text-mid);line-height:1.6;">
+        예를 들어 <strong>'🌱 내 삶 적용법'</strong> 프롬프트를 복사하면 이런 질문이 만들어져요:<br/>
+        <span style="color:var(--purple);font-weight:600;">"아토믹 해빗의 내용을 일반인의 일상 생활에 적용할 수 있는 실천 방법 5가지를 알려줘. 바로 오늘부터 시작할 수 있는 것으로 구체적으로 부탁해."</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="prompt-input-row">
+    <input type="text" id="bookTitleInput" placeholder="📖 책 제목을 입력하세요 (예: 원씽, 아토믹 해빗...)" />
+    <button class="btn btn-primary" onclick="generatePrompts()">✨ 프롬프트 생성</button>
+  </div>
+  <div class="prompts-grid" id="promptsGrid">
+    <!-- generated by JS -->
+  </div>
+</section>
+
+<!-- Tracker -->
+<section class="section fade-in" id="tracker">
+  <div class="section-title">📊 <span class="gradient-text">연 100독 챌린지</span></div>
+  <div class="section-sub">올해 읽은 책을 기록하고 목표를 향해 나아가세요</div>
+
+  <div class="tracker-top">
+    <div class="tracker-card">
+      <div class="progress-label">
+        <span>📚 올해 독서 진행률</span>
+        <span class="progress-count"><span id="readCount">0</span> / 100권</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="progress-tip" id="progressTip">아직 기록된 책이 없어요. 첫 책을 추가해보세요! 🌱</div>
+    </div>
+    <div class="tracker-card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px;">📈 장르별 분포</div>
+      <div class="chart-wrap">
+        <canvas id="genreChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Book -->
+  <div class="add-form">
+    <h3>➕ 새 책 추가하기</h3>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>책 제목 *</label>
+        <input type="text" id="newTitle" placeholder="예: 원씽" />
+      </div>
+      <div class="form-field">
+        <label>저자</label>
+        <input type="text" id="newAuthor" placeholder="예: 게리 켈러" />
+      </div>
+      <div class="form-field">
+        <label>완독일</label>
+        <input type="date" id="newDate" />
+      </div>
+      <div class="form-field">
+        <label>장르</label>
+        <select id="newGenre">
+          <option value="자기계발">자기계발</option>
+          <option value="경영/경제">경영/경제</option>
+          <option value="인문/철학">인문/철학</option>
+          <option value="과학/기술">과학/기술</option>
+          <option value="소설/문학">소설/문학</option>
+          <option value="역사">역사</option>
+          <option value="심리">심리</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;">
+      <label>별점</label>
+      <div class="star-input" id="starInput">
+        <span onclick="setRating(1)">★</span>
+        <span onclick="setRating(2)">★</span>
+        <span onclick="setRating(3)">★</span>
+        <span onclick="setRating(4)">★</span>
+        <span onclick="setRating(5)">★</span>
+      </div>
+    </div>
+    <div class="form-field" style="margin-bottom:20px;">
+      <label>한 줄 인사이트</label>
+      <input type="text" id="newMemo" placeholder="이 책에서 가장 기억에 남는 것 한 줄..." />
+    </div>
+    <button class="btn btn-primary" onclick="addBook()">📚 책 추가하기</button>
+  </div>
+
+  <!-- Book List -->
+  <div id="bookList"></div>
+</section>
+
+<!-- Streak Calendar -->
+<section class="section fade-in" id="streak">
+  <div class="section-title">🔥 <span class="gradient-text">독서 달력</span></div>
+  <div class="section-sub">날짜를 클릭하여 독서한 날을 표시하세요</div>
+
+  <div class="streak-top">
+    <div class="streak-badge">
+      <div class="streak-num" id="streakCount">0</div>
+      <div class="streak-label">🔥 연속 독서일</div>
+    </div>
+    <div class="streak-desc">
+      매일 조금씩 읽는 것이 가장 강력한 독서 습관입니다.<br/>
+      <strong>하루 20분</strong>만 투자해도 1년에 24권을 완독할 수 있어요.<br/>
+      <strong>하루 30분</strong>이면 1년에 36권, 목표를 높여보세요! 📈
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <button class="btn btn-secondary btn-sm" onclick="changeMonth(-1)">← 이전</button>
+    <span id="calMonthLabel" style="font-weight:700;font-size:16px;"></span>
+    <button class="btn btn-secondary btn-sm" onclick="changeMonth(1)">다음 →</button>
+  </div>
+  <div class="calendar-grid" id="calGrid"></div>
+</section>
+
+<!-- AI Tips -->
+<section class="section fade-in">
+  <div class="section-title">💡 <span class="gradient-text">AI 독서 꿀팁</span></div>
+  <div class="section-sub">더 깊게 읽고, 더 오래 기억하는 방법</div>
+  <div class="tips-grid">
+    <div class="tip-card">
+      <div class="tip-icon">🧠</div>
+      <h3>AI를 제2의 뇌로</h3>
+      <p>읽다가 모르는 개념이 나오면 바로 AI에게 물어보세요. "초등학생도 이해할 수 있게 설명해줘"라고 하면 더 쉽게 설명해줍니다.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🎯</div>
+      <h3>목적 독서</h3>
+      <p>책을 펼치기 전 "이 책에서 나는 무엇을 얻고 싶은가?"를 1문장으로 적어두세요. 목적이 명확할수록 기억 효율이 3배 높아집니다.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🔄</div>
+      <h3>간격 반복 복습</h3>
+      <p>완독 후 1일, 1주, 1달 뒤에 기록한 키워드만 다시 보세요. 에빙하우스 망각 곡선을 이겨내는 가장 효율적인 방법입니다.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">📝</div>
+      <h3>기록이 곧 성장</h3>
+      <p>읽은 후 반드시 "나는 이 책을 읽고 무엇이 달라졌는가?"를 한 줄 적으세요. 기록하는 습관이 지식을 지혜로 바꿉니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Record Template -->
+<section class="section fade-in" id="record">
+  <div class="section-title">📝 <span class="gradient-text">독서 기록 양식</span></div>
+  <div class="section-sub">책을 읽으며 직접 기록해보세요 — 브라우저를 닫아도 자동 저장됩니다</div>
+
+  <div class="record-template" id="recordTemplate">
+    <div class="record-header">
+      <h3>📖 독서 기록 카드</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="clearRecord()">🗑️ 초기화</button>
+        <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ 인쇄하기</button>
+      </div>
+    </div>
+
+    <div class="record-row">
+      <div class="record-field">
+        <label>책 제목</label>
+        <input type="text" id="rec_title" placeholder="책 제목 입력..." oninput="saveRecord()" />
+      </div>
+      <div class="record-field">
+        <label>저자</label>
+        <input type="text" id="rec_author" placeholder="저자명..." oninput="saveRecord()" />
+      </div>
+      <div class="record-field">
+        <label>읽은 날짜</label>
+        <input type="date" id="rec_date" oninput="saveRecord()" />
+      </div>
+    </div>
+
+    <div class="record-section-title">📋 STEP 1 — 목차 키워드</div>
+    <div class="record-field">
+      <label>챕터별 핵심 내용 (목차 기반)</label>
+      <textarea id="rec_toc" placeholder="챕터 1: &#10;챕터 2: &#10;챕터 3: " oninput="saveRecord()"></textarea>
+    </div>
+
+    <div class="record-section-title">🔑 STEP 2 — 핵심 키워드</div>
+    <div class="keywords-input-wrap" id="keywordsWrap">
+      <input class="keyword-input" id="keywordInput" placeholder="키워드 입력 후 Enter..." onkeydown="addKeyword(event)" />
+    </div>
+
+    <div class="record-section-title">🤖 STEP 3 — AI 대화 메모</div>
+    <div class="record-field">
+      <label>AI에게 물어본 것 & 답변 요약</label>
+      <textarea id="rec_ai" placeholder="Q: &#10;A: " style="min-height:100px;" oninput="saveRecord()"></textarea>
+    </div>
+
+    <div class="record-section-title">✍️ STEP 4 — 나의 기록</div>
+    <div class="record-row">
+      <div class="record-field">
+        <label>핵심 인사이트 (1~3문장)</label>
+        <textarea id="rec_insight" placeholder="이 책의 핵심 메시지는..." oninput="saveRecord()"></textarea>
+      </div>
+      <div class="record-field">
+        <label>내 삶에 적용할 것 (Action Item)</label>
+        <textarea id="rec_action" placeholder="내일부터 당장 실천할 것..." oninput="saveRecord()"></textarea>
+      </div>
+    </div>
+
+    <div class="record-field">
+      <label>한 줄 요약 (이 책을 한 마디로)</label>
+      <input type="text" id="rec_oneline" placeholder="이 책은..." oninput="saveRecord()" />
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>📚 AI 독서법 도구 — <a href="https://ican.co.kr" target="_blank">아이캔유니버스(ican.co.kr)</a> 김익한 교수의 방법론을 기반으로 제작</p>
+  <p style="margin-top:8px;">모든 데이터는 브라우저 로컬스토리지에 저장되며, 외부로 전송되지 않습니다. 🔒</p>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Utilities ───────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── Fade-in observer ────────────────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// ─── AI Prompts ──────────────────────────────────────────────────────────────
+const PROMPT_TEMPLATES = [
+  {
+    icon: '📌',
+    label: '핵심 요약',
+    color: '#9b59b6',
+    template: (t) => `"${t}"의 핵심 내용을 3가지로 요약해줘. 각 핵심에 대해 구체적인 예시도 함께 알려줘.`
+  },
+  {
+    icon: '🎯',
+    label: '저자 의도 분석',
+    color: '#e91e8c',
+    template: (t) => `"${t}" 저자가 이 책을 쓴 핵심 의도와 독자에게 전달하고 싶은 가장 중요한 메시지는 무엇인가요? 저자의 배경과 함께 설명해줘.`
+  },
+  {
+    icon: '🌱',
+    label: '내 삶 적용법',
+    color: '#36d1a8',
+    template: (t) => `"${t}"의 내용을 일반인의 일상 생활에 적용할 수 있는 실천 방법 5가지를 알려줘. 바로 오늘부터 시작할 수 있는 것으로 구체적으로 부탁해.`
+  },
+  {
+    icon: '🔍',
+    label: '비판적 시각',
+    color: '#5b86e5',
+    template: (t) => `"${t}"에 대한 비판적 관점을 알려줘. 이 책의 한계점이나 반론이 될 수 있는 시각은 무엇인가요? 균형 잡힌 시각을 원해.`
+  },
+  {
+    icon: '📚',
+    label: '연관 도서 추천',
+    color: '#ff7f50',
+    template: (t) => `"${t}"과 비슷한 주제를 다루는 책 5권을 추천해줘. 각 책이 왜 이 책과 연결되는지, 어떤 독자에게 추천하는지도 알려줘.`
+  },
+  {
+    icon: '💎',
+    label: '한 줄 인사이트',
+    color: '#ffd700',
+    template: (t) => `"${t}"을 한 문장으로 정의한다면? 그리고 이 책의 핵심 철학을 담은 인상 깊은 문구나 개념을 3가지 알려줘.`
+  }
+];
+
+let currentBook = '';
+
+function generatePrompts() {
+  const input = document.getElementById('bookTitleInput').value.trim();
+  if (!input) { showToast('📖 책 제목을 입력해주세요!'); return; }
+  currentBook = input;
+  const grid = document.getElementById('promptsGrid');
+  grid.innerHTML = PROMPT_TEMPLATES.map((p, i) => `
+    <div class="prompt-card" style="animation: fadeSlide .4s ease ${i * .08}s both;">
+      <div class="prompt-card-header">
+        <div class="prompt-label" style="color:${p.color}">${p.icon} ${p.label}</div>
+        <button class="copy-btn" onclick="copyPrompt(this, ${i})">복사</button>
+      </div>
+      <div class="prompt-text" id="pt_${i}">${escHtml(p.template(input))}</div>
+    </div>
+  `).join('');
+}
+
+function copyPrompt(btn, idx) {
+  const text = document.getElementById(`pt_${idx}`).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ 복사됨';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('copied'); }, 2000);
+  });
+  showToast('📋 프롬프트가 복사되었습니다!');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// init prompts placeholder
+(function() {
+  const grid = document.getElementById('promptsGrid');
+  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--text-light);">
+    <span style="font-size:48px;display:block;margin-bottom:12px;">🤖</span>
+    책 제목을 입력하고 '프롬프트 생성' 버튼을 눌러보세요!
+  </div>`;
+})();
+
+// ─── Book Tracker ─────────────────────────────────────────────────────────────
+let books = JSON.parse(localStorage.getItem('ai_books') || '[]');
+let currentRating = 0;
+let genreChart = null;
+
+const GENRE_COLORS = {
+  '자기계발': '#c39bd3', '경영/경제': '#f8a5c2', '인문/철학': '#82c4f8',
+  '과학/기술': '#79f2cd', '소설/문학': '#ffb347', '역사': '#ff9a8b',
+  '심리': '#a8edea', '기타': '#d3cce3'
+};
+
+function setRating(n) {
+  currentRating = n;
+  document.querySelectorAll('#starInput span').forEach((s, i) => {
+    s.classList.toggle('active', i < n);
+  });
+}
+
+function addBook() {
+  const title = document.getElementById('newTitle').value.trim();
+  if (!title) { showToast('📖 책 제목을 입력해주세요!'); return; }
+  const book = {
+    id: Date.now(),
+    title,
+    author: document.getElementById('newAuthor').value.trim(),
+    date: document.getElementById('newDate').value,
+    genre: document.getElementById('newGenre').value,
+    rating: currentRating,
+    memo: document.getElementById('newMemo').value.trim()
+  };
+  books.unshift(book);
+  saveBooks();
+  renderBooks();
+  // reset
+  ['newTitle','newAuthor','newMemo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('newDate').value = '';
+  currentRating = 0;
+  setRating(0);
+  showToast(`📚 "${title}" 추가 완료!`);
+}
+
+function deleteBook(id) {
+  books = books.filter(b => b.id !== id);
+  saveBooks();
+  renderBooks();
+  showToast('🗑️ 삭제되었습니다.');
+}
+
+function saveBooks() {
+  localStorage.setItem('ai_books', JSON.stringify(books));
+}
+
+function renderBooks() {
+  const count = books.length;
+  document.getElementById('readCount').textContent = count;
+  const pct = Math.min(count / 100 * 100, 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  const remaining = 100 - count;
+  document.getElementById('progressTip').textContent =
+    count === 0 ? '아직 기록된 책이 없어요. 첫 책을 추가해보세요! 🌱' :
+    count >= 100 ? '🎉 축하합니다! 100독 목표 달성!' :
+    `목표까지 ${remaining}권 남았어요. 화이팅! 💪`;
+
+  // Genre chart
+  const genreCounts = {};
+  books.forEach(b => { genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1; });
+  const labels = Object.keys(genreCounts);
+  const data = Object.values(genreCounts);
+  const bgColors = labels.map(l => GENRE_COLORS[l] || '#ccc');
+
+  if (genreChart) {
+    genreChart.data.labels = labels;
+    genreChart.data.datasets[0].data = data;
+    genreChart.data.datasets[0].backgroundColor = bgColors;
+    genreChart.update();
+  } else {
+    const ctx = document.getElementById('genreChart').getContext('2d');
+    genreChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: bgColors, borderWidth: 2, borderColor: '#fff' }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { font: { family: 'Noto Sans KR', size: 11 }, padding: 8 } }
+        }
+      }
+    });
+  }
+
+  // Book list
+  const listEl = document.getElementById('bookList');
+  if (books.length === 0) {
+    listEl.innerHTML = `<div class="empty-state"><span>📚</span>아직 읽은 책이 없어요.<br/>첫 번째 책을 추가해보세요!</div>`;
+    return;
+  }
+  listEl.innerHTML = `<div class="book-list">${books.map((b, i) => `
+    <div class="book-item">
+      <div class="book-num">${books.length - i}</div>
+      <div class="book-info">
+        <div class="book-title">${escHtml(b.title)}${b.author ? ` <span style="font-weight:400;color:var(--text-light);">— ${escHtml(b.author)}</span>` : ''}</div>
+        <div class="book-meta">${b.date || '날짜 미입력'}${b.memo ? ` · ${escHtml(b.memo)}` : ''}</div>
+      </div>
+      <div class="book-genre">${b.genre}</div>
+      <div class="book-stars">${'★'.repeat(b.rating || 0)}${'☆'.repeat(5 - (b.rating || 0))}</div>
+      <button class="book-del" onclick="deleteBook(${b.id})" title="삭제">×</button>
+    </div>
+  `).join('')}</div>`;
+}
+
+renderBooks();
+
+// ─── Streak Calendar ──────────────────────────────────────────────────────────
+let readDays = JSON.parse(localStorage.getItem('ai_readdays') || '[]');
+let calYear, calMonth;
+
+function initCalendar() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  renderCalendar();
+}
+
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const DAYS = ['일','월','화','수','목','금','토'];
+  const now = new Date();
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const monthNames = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+  document.getElementById('calMonthLabel').textContent = `${calYear}년 ${monthNames[calMonth]}`;
+
+  let html = DAYS.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = calYear === now.getFullYear() && calMonth === now.getMonth() && d === now.getDate();
+    const isRead = readDays.includes(key);
+    html += `<div class="cal-day${isRead?' read':''}${isToday?' today':''}" onclick="toggleDay('${key}')">${d}</div>`;
+  }
+
+  document.getElementById('calGrid').innerHTML = html;
+  updateStreak();
+}
+
+function toggleDay(key) {
+  const idx = readDays.indexOf(key);
+  if (idx >= 0) readDays.splice(idx, 1);
+  else readDays.push(key);
+  localStorage.setItem('ai_readdays', JSON.stringify(readDays));
+  renderCalendar();
+}
+
+function updateStreak() {
+  const sorted = [...readDays].sort().reverse();
+  let streak = 0;
+  let d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (sorted.includes(key)) streak++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  document.getElementById('streakCount').textContent = streak;
+}
+
+initCalendar();
+
+// ─── Record Template ──────────────────────────────────────────────────────────
+let keywords = JSON.parse(localStorage.getItem('ai_rec_keywords') || '[]');
+
+function loadRecord() {
+  const fields = ['rec_title','rec_author','rec_date','rec_toc','rec_ai','rec_insight','rec_action','rec_oneline'];
+  fields.forEach(id => {
+    const saved = localStorage.getItem('ai_' + id);
+    if (saved) document.getElementById(id).value = saved;
+  });
+  renderKeywords();
+}
+
+function saveRecord() {
+  const fields = ['rec_title','rec_author','rec_date','rec_toc','rec_ai','rec_insight','rec_action','rec_oneline'];
+  fields.forEach(id => {
+    localStorage.setItem('ai_' + id, document.getElementById(id).value);
+  });
+}
+
+function clearRecord() {
+  if (!confirm('독서 기록을 모두 초기화할까요?')) return;
+  const fields = ['rec_title','rec_author','rec_date','rec_toc','rec_ai','rec_insight','rec_action','rec_oneline'];
+  fields.forEach(id => { document.getElementById(id).value = ''; localStorage.removeItem('ai_' + id); });
+  keywords = [];
+  localStorage.removeItem('ai_rec_keywords');
+  renderKeywords();
+  showToast('🗑️ 기록이 초기화되었습니다.');
+}
+
+function addKeyword(e) {
+  if (e.key !== 'Enter') return;
+  const val = e.target.value.trim();
+  if (!val) return;
+  keywords.push(val);
+  e.target.value = '';
+  localStorage.setItem('ai_rec_keywords', JSON.stringify(keywords));
+  renderKeywords();
+}
+
+function removeKeyword(i) {
+  keywords.splice(i, 1);
+  localStorage.setItem('ai_rec_keywords', JSON.stringify(keywords));
+  renderKeywords();
+}
+
+function renderKeywords() {
+  const wrap = document.getElementById('keywordsWrap');
+  const input = document.getElementById('keywordInput');
+  wrap.innerHTML = '';
+  keywords.forEach((k, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'keyword-tag';
+    tag.innerHTML = `${escHtml(k)}<button onclick="removeKeyword(${i})">×</button>`;
+    wrap.appendChild(tag);
+  });
+  wrap.appendChild(input);
+}
+
+loadRecord();
+
+// ─── CSS keyframes via JS ─────────────────────────────────────────────────────
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes fadeSlide {
+    from { opacity:0; transform:translateY(16px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+`;
+document.head.appendChild(style);
+
+// Set today's date as default
+document.getElementById('newDate').valueAsDate = new Date();
+</script>
+</body>
+</html>
