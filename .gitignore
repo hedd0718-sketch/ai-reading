@@ -1,1 +1,6 @@
 .claude/
+
+# build-seed.mjs가 만드는 생성물
+library/site/dev-fixture.json
+library/site/library-seed.json
+library/seed/
