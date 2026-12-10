@@ -1,5 +1,6 @@
 <title>필(必)의 서재</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap">
@@ -397,6 +398,7 @@ body.sel-docked #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
       <button type="button" data-go="discover">추천·확장</button>
     </nav>
     <div class="tools">
+      <button class="btn sm brass" type="button" id="installBtn" hidden>앱으로 설치</button>
       <span class="badge" id="modeBadge" hidden></span>
       <button class="icon-btn" type="button" id="themeBtn" aria-label="테마 바꾸기" title="테마 바꾸기"></button>
     </div>
@@ -654,9 +656,36 @@ async function getSummary(id){if(S.sums.has(id)) return S.sums.get(id);const d=a
 function putSummary(id,md){S.sums.set(id,md);write('summaries',id,{md});}
 const canEdit=()=>!!S.canWrite;
 
+/* ---------- 데스크톱 앱 ---------- */
+const APP_WINDOW={width:1280,height:860,minWidth:380,minHeight:560};
+function drawAppIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const wood=g.createLinearGradient(0,0,0,256);wood.addColorStop(0,'#6B4429');wood.addColorStop(1,'#2E1B0E');
+  g.fillStyle=wood;g.beginPath();g.roundRect(8,8,240,240,44);g.fill();
+  const brass=g.createLinearGradient(0,40,0,216);brass.addColorStop(0,'#EBD49A');brass.addColorStop(.5,'#B8964F');brass.addColorStop(1,'#7C5F2E');
+  g.fillStyle=brass;g.beginPath();g.roundRect(40,40,176,176,20);g.fill();
+  g.strokeStyle='rgba(58,40,14,.55)';g.lineWidth=4;g.beginPath();g.roundRect(52,52,152,152,12);g.stroke();
+  g.fillStyle='#3A2810';g.font="700 120px 'Noto Serif KR','Batang',serif";g.textAlign='center';g.textBaseline='middle';g.fillText('必',128,134);
+  return c.toDataURL('image/png');}
+async function setupDesktop(){const desktop=await useCap('desktop');if(!desktop) return;
+  if(desktop.window){ // 설치된 앱 창 안
+    document.documentElement.classList.add('in-app');
+    try{await document.fonts.load("700 120px 'Noto Serif KR'");}catch{}
+    desktop.app?.dock?.setIcon(drawAppIcon()).catch(e=>console.warn('icon',e));
+    // 저장된 옵션과 같으면 다시 보내지 않는다(다르면 창이 새로 만들어지며 페이지가 다시 로드됨). 작은 화면에서 줄어든 실제 크기와는 비교하지 않는다.
+    try{const {options}=await desktop.window.getOptions();
+      if(Object.entries(APP_WINDOW).some(([k,v])=>options?.[k]!==v)) await desktop.window.setOptions(APP_WINDOW);}catch(e){console.warn('window options',e);}
+    return;}
+  try{if(await desktop.install?.state()!=='available') return;}catch{return;}
+  const btn=$('#installBtn');btn.hidden=false;
+  btn.onclick=async()=>{btn.disabled=true;
+    try{const r=await desktop.install.request();
+      if(r==='installed'){btn.hidden=true;toast('필의 서재 앱을 설치했습니다. 시작 메뉴나 바탕화면에서 열 수 있습니다');}
+      else if(r==='failed'||r==='unavailable') toast('앱을 설치하지 못했습니다. Claude 데스크톱 앱에서 다시 시도해 주세요');}
+    catch(e){console.warn(e);}finally{btn.disabled=false;}};}
+
 /* ---------- 부팅 ---------- */
 async function boot(){
-  bindStatic();applyTheme();
+  bindStatic();applyTheme();setupDesktop();
   const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||new URLSearchParams(location.search).has('fake');
   if(local){await useFake();route();return;}
   S.mode='loading';route();
@@ -669,7 +698,7 @@ async function boot(){
   S.canWrite=owner===true?true:owner===false?false:'unknown';
   for(const col of COLS) Cloud.subscribe(col,(m,meta)=>{S[col]=m;if(!meta.fromCache){S.ready[col]=true;if(col==='books'){clearTimeout(timer);S.loadNote='';}}changed();if(view==='reader'&&!R&&pendingReader) route();},
     e=>{clearTimeout(timer);S.loadNote=`서재 데이터를 불러오지 못했습니다 (${e?.code||'오류'}). 새로 고침해 보세요.`;changed();});
-  if(S.canWrite===true) checkSeed();
+  if(S.canWrite!==false) checkSeed();
   changed();}
 /* 게시본에 함께 실린 요약 업데이트(library-seed.json)를 owner가 한 번 눌러 DB에 반영 */
 async function checkSeed(){try{const r=await fetch('library-seed.json',{cache:'no-store'});if(!r.ok) return;const seed=await r.json();if(!seed?.rev||!seed.summaries) return;

@@ -11,7 +11,8 @@
 
 ## 게시된 서재
 - 아티팩트 URL: https://claude.ai/artifact/B822WgSzAkDoZ41tkSHEEr
-- 페이지를 고친 뒤에는 `library/site/index.html`을 이 아티팩트(slug `51f639ae-dd02-46cf-8e94-aafee12f62a7`)에 `publish_files`로 다시 게시한다. 기존 capabilities(db·user·sample·downloads)는 그대로 유지된다.
+- 페이지를 고친 뒤에는 `library/site/index.html`을 이 아티팩트(slug `51f639ae-dd02-46cf-8e94-aafee12f62a7`)에 `publish_files`로 다시 게시한다. 기존 capabilities(db·user·sample·downloads·desktop)는 그대로 유지된다.
+- 데스크톱 앱: `desktop` capability로 Claude 데스크톱 앱에서 "앱으로 설치"가 가능하다. 앱 아이콘은 페이지의 `drawAppIcon()`이 그리고, 창 크기는 `APP_WINDOW`로 정한다. 추가 권한은 쓰지 않는다(`claude-artifacts-manifest`의 `permissions: []`). 권한을 늘릴 땐 이 목록과 실제 호출을 함께 바꾼다.
 - 요약을 대량으로 바꿨을 때(여러 권): `node library/scripts/build-seed.mjs` → `library/site/library-seed.json`을 index.html과 함께 게시한다. owner가 서재를 열면 "새 요약본이 준비되어 있습니다 [서재에 반영]" 배너가 뜨고, 누르면 `summaries`와 `books.chars`가 갱신된다(`meta/seed.rev`로 반영 여부 기록). 표시 기록·진도는 건드리지 않는다.
 - DB 컬렉션: `books/{id}`, `summaries/{id}` (`{md}`), `marks/{id}`, `checklist/{id}`. 쓰기는 owner만 가능(rules: root `write: "owner"`).
 - 사용자가 직접 꽂은 책의 id는 `<영역코드>X<base36 시각>` 형식이고 `rank >= 100`, `requested: true`, `hasSummary: false`로 생성된다.
